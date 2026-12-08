@@ -1,0 +1,28 @@
+{
+  "violations": [
+    "android/app/src/main/java/com/justspent/expense/data/model/Expense.kt -> android/app/src/main/java/com/justspent/expense/data/converters/BigDecimalConverter.kt",
+    "android/app/src/main/java/com/justspent/expense/data/model/Expense.kt -> android/app/src/main/java/com/justspent/expense/data/converters/LocalDateTimeConverter.kt",
+    "android/app/src/main/java/com/justspent/expense/data/model/Expense.kt -> android/app/src/main/java/com/justspent/expense/data/converters/StringListConverter.kt",
+    "ios/JustSpent/JustSpent/ContentView.swift uses NSFetchRequest",
+    "ios/JustSpent/JustSpent/ContentView.swift uses viewContext",
+    "ios/JustSpent/JustSpent/Views/CurrencyExpenseListView.swift uses viewContext",
+    "ios/JustSpent/JustSpent/Views/EditExpenseSheet.swift uses viewContext",
+    "ios/JustSpent/JustSpent/Views/MultiCurrencyTabbedView.swift uses NSFetchRequest",
+    "ios/JustSpent/JustSpent/Views/MultiCurrencyTabbedView.swift uses viewContext",
+    "ios/JustSpent/JustSpent/Views/SingleCurrencyView.swift uses FetchRequest",
+    "ios/JustSpent/JustSpent/Views/SingleCurrencyView.swift uses viewContext"
+  ],
+  "oversize": {
+    "android/app/src/main/java/com/justspent/expense/ui/expenses/CurrencyExpenseListScreen.kt": 520,
+    "android/app/src/main/java/com/justspent/expense/ui/expenses/ExpenseListWithVoiceScreen.kt": 697,
+    "android/app/src/main/java/com/justspent/expense/ui/expenses/MultiCurrencyTabbedScreen.kt": 357,
+    "android/app/src/main/java/com/justspent/expense/ui/settings/SettingsScreen.kt": 371,
+    "android/app/src/main/java/com/justspent/expense/ui/voice/VoiceDeepLinkActivity.kt": 475,
+    "android/app/src/main/java/com/justspent/expense/ui/voice/VoiceExpenseViewModel.kt": 381,
+    "android/app/src/main/java/com/justspent/expense/utils/NumberPhraseParser.kt": 414,
+    "android/app/src/main/java/com/justspent/expense/voice/VoiceCommandProcessor.kt": 363,
+    "android/app/src/main/java/com/justspent/expense/voice/VoiceRecordingManager.kt": 487,
+    "ios/JustSpent/JustSpent/ContentView.swift": 396,
+    "ios/JustSpent/JustSpent/Utils/JSONLoader.swift": 409
+  }
+}
