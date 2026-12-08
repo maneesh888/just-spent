@@ -100,7 +100,8 @@ authorized but its evidence is not yet sufficient.
 - New code must not add a layer violation or grow an oversize file:
   `scripts/architecture/depgraph.py check` enforces `scripts/architecture/boundaries.json` against
   a ratchet baseline. Re-baseline only to lock in improvements.
-- `scripts/workflow/known-debt.txt` lists pre-existing problems. It only shrinks.
+- `scripts/workflow/known-debt.txt` lists pre-existing problems. Only shrink it. The gate does not
+  enforce this or the baseline rule, so review treats an added line or a looser baseline as a blocker.
 
 ## Task-based agent and model routing
 

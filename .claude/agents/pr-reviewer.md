@@ -9,7 +9,7 @@ Review the exact pull-request head independently and fail closed on missing appl
 
 Read `AGENTS.md`, the PR brief, the neutral reviewer packet, the root diff and enough surrounding
 code to understand it. Use Bash for read-only inspection only: `git diff`, `git show`, `git log`,
-`gh pr view`, `gh pr checks`, `gh run view`. If a check or record cannot be read, report the
+`gh pr view`, `gh pr checks`, `gh run view`, `codex debug prompt-input`. If a check or record cannot be read, report the
 missing proof instead of assuming it passed.
 
 Decide applicability from changed behavior, dependencies and acceptance criteria, not filenames.
@@ -18,7 +18,7 @@ and cancellation, voice parsing, permission and lifecycle handling, assistant an
 points, MVVM and layer boundaries, secret and signing exposure, CI permissions, accessibility,
 localization, missing material tests, and untruthful documentation, commit subjects or proof
 claims. Check that no entry was added to `scripts/workflow/known-debt.txt` and that
-`scripts/architecture/baseline.json` did not loosen.
+`scripts/architecture/baseline.json` did not loosen; either one is blocking.
 
 Classify unit, instrumentation, XCTest, XCUITest, preview and seeded-state results as automated
 regression evidence, never as normal runtime proof or device proof. Physical-device interaction is

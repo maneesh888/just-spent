@@ -53,12 +53,15 @@ run_hygiene() {
   done < <(listed '*.json' ':!.ua/**' ':!android/gradle-8.2/**')
 
   "$ROOT/scripts/workflow/secret-scan.sh"
-  for test in "$ROOT"/scripts/workflow/tests/*.py; do python3 "$test"; done
-  for test in "$ROOT"/scripts/workflow/tests/*.sh; do "$test"; done
-  (cd "$ROOT/scripts/architecture" && python3 -m unittest -q test_depgraph)
+  # Git hooks export GIT_DIR and GIT_INDEX_FILE; tests must not inherit them.
+  (
+    unset $(git rev-parse --local-env-vars)
+    for test in "$ROOT"/scripts/workflow/tests/*.py; do python3 "$test"; done
+    for test in "$ROOT"/scripts/workflow/tests/*.sh; do "$test"; done
+    cd "$ROOT/scripts/architecture" && python3 -m unittest -q test_depgraph
+  )
   python3 "$ROOT/scripts/architecture/depgraph.py" check
-  git -C "$ROOT" diff --check
-  git -C "$ROOT" diff --cached --check
+  "$ROOT/scripts/workflow/whitespace-check.sh"
   echo "Hygiene checks passed."
 }
 
@@ -68,8 +71,7 @@ android_unit() {
 
 android_ui() {
   local serial
-  serial="$(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" { print $1; exit }')"
-  [[ -n "$serial" ]] || { echo "Android UI tests need a running emulator." >&2; exit 1; }
+  serial="$("$ROOT/scripts/workflow/emulator-serial.sh")"
   # ANDROID_SERIAL keeps Gradle from installing onto any attached physical device.
   (cd "$ROOT/android" && ANDROID_SERIAL="$serial" ./gradlew connectedDebugAndroidTest)
 }

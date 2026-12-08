@@ -8,20 +8,22 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parent.parent / "secret-scan.sh"
+# Git hooks export GIT_DIR and GIT_INDEX_FILE; temporary repositories must not inherit them.
+CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 class SecretScanTests(unittest.TestCase):
     def scan(self, files, debt=""):
         with tempfile.TemporaryDirectory() as repo:
-            subprocess.run(("git", "-C", repo, "init", "-q"), check=True)
+            subprocess.run(("git", "-C", repo, "init", "-q"), check=True, env=CLEAN_ENV)
             for name, content in files.items():
                 path = Path(repo) / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content)
-            subprocess.run(("git", "-C", repo, "add", "-f", "."), check=True)
+            subprocess.run(("git", "-C", repo, "add", "-f", "."), check=True, env=CLEAN_ENV)
             debt_file = Path(repo) / ".git" / "debt.txt"
             debt_file.write_text(debt)
-            env = os.environ | {"JUST_SPENT_REPOSITORY_ROOT": repo,
+            env = CLEAN_ENV | {"JUST_SPENT_REPOSITORY_ROOT": repo,
                                 "JUST_SPENT_KNOWN_DEBT": str(debt_file)}
             return subprocess.run((str(SCRIPT),), env=env, capture_output=True, text=True)
 
@@ -30,7 +32,8 @@ class SecretScanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_tracked_signing_files_fail(self):
-        for name in ("release.keystore", "android/keystore.properties", ".env", "k.p12"):
+        for name in ("release.keystore", "android/keystore.properties", ".env", "k.p12",
+                     "k.pem", "certs/upload.key"):
             self.assertEqual(self.scan({name: "x\n"}).returncode, 1, name)
 
     def test_recorded_exposure_warns_loudly_but_passes(self):
@@ -48,6 +51,35 @@ class SecretScanTests(unittest.TestCase):
     def test_private_key_block_fails(self):
         header = "-----BEGIN " + "RSA PRIVATE KEY-----"
         self.assertEqual(self.scan({"k.txt": header + "\n"}).returncode, 1)
+
+    def test_other_credential_shapes_fail(self):
+        begin = "-----BEGIN "
+        for fake in ("AKIA" + "ABCD1234" * 2,
+                     "github_" + "pat_" + "a1B2" * 12,
+                     begin + "ENCRYPTED PRIVATE KEY-----",
+                     begin + "DSA PRIVATE KEY-----",
+                     begin + "PGP PRIVATE KEY BLOCK-----"):
+            self.assertEqual(self.scan({"a.txt": fake + "\n"}).returncode, 1, fake[:12])
+
+    def test_literal_signing_password_fails_even_in_examples(self):
+        value = "Zq9!" + "tr0ub4dor"
+        for name in ("signing.properties", "android/keystore.properties.example", "env.sh"):
+            for key in ("RELEASE_STORE_PASSWORD", "RELEASE_KEY_PASSWORD", "keyPassword"):
+                prefix = "export " if name == "env.sh" else ""
+                result = self.scan({name: f"{prefix}{key}={value}\n"})
+                self.assertEqual(result.returncode, 1, (name, key))
+                self.assertNotIn(value, result.stdout + result.stderr)
+
+    def test_placeholder_passwords_pass(self):
+        values = ("your_keystore_password", "<password>", "$STORE_PASSWORD", "android",
+                  "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}", '"$STORE_PASSWORD"', "")
+        body = "".join(f"RELEASE_STORE_PASSWORD={v}\n" for v in values)
+        result = self.scan({"deploy.yml.txt": body})
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_hyphenated_words_are_not_keys(self):
+        result = self.scan({"a.md": "See docs/task-based-agent-and-model-routing.md\n"})
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

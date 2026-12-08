@@ -13,7 +13,7 @@ recorded() {
 
 while IFS= read -r -d '' path; do
   case "$path" in
-    *.example) continue ;;
+    *.example) continue ;;  # content is still scanned below
   esac
   if recorded "tracked-private $path"; then
     echo "WARNING: known exposure still tracked: $path (rotate the credential, then untrack it)." >&2
@@ -25,31 +25,52 @@ done < <(
   git -C "$ROOT" ls-files -z -- \
     ':(glob)**/*.keystore' ':(glob)**/*.jks' ':(glob)**/*keystore.properties' \
     ':(glob)**/*.p12' ':(glob)**/*.p8' ':(glob)**/*.mobileprovision' \
+    ':(glob)**/*.pem' ':(glob)**/*.key' \
     ':(glob)**/.env' ':(glob)**/.env.*' \
     ':(glob)**/*service-account*.json' ':(glob)**/*play-store-key*.json'
 )
 
-status=0
-matches="$(git -C "$ROOT" grep --untracked -I -l -E \
-  -e 'sk-[A-Za-z0-9_-]{20,}' \
+report() {
+  local path
+  while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    if recorded "secret-pattern $path"; then
+      echo "WARNING: recorded secret-pattern match: $path" >&2
+    else
+      echo "Potential secret material in: $path" >&2
+      failed=1
+    fi
+  done <<< "$1"
+}
+
+search() {
+  local status=0
+  git -C "$ROOT" grep --untracked -I -E "$@" || status=$?
+  [[ "$status" -le 1 ]] || { echo "Secret scan could not complete (git grep exit $status)." >&2; exit "$status"; }
+}
+
+matches="$(search -l \
+  -e '(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}' \
   -e 'gh[pousr]_[A-Za-z0-9]{30,}' \
+  -e 'github_pat_[A-Za-z0-9_]{22,}' \
+  -e '(^|[^A-Z0-9])AKIA[0-9A-Z]{16}([^A-Z0-9]|$)' \
   -e 'AIza[0-9A-Za-z_-]{35}' \
-  -e '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' \
-  -- .)" || status=$?
-case "$status" in
-  0)
-    while IFS= read -r path; do
-      if recorded "secret-pattern $path"; then
-        echo "WARNING: recorded secret-pattern match: $path" >&2
-      else
-        echo "Potential secret material in: $path" >&2
-        failed=1
-      fi
-    done <<< "$matches"
-    ;;
-  1) ;;
-  *) echo "Secret scan could not complete (git grep exit $status)." >&2; exit "$status" ;;
-esac
+  -e '-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----' \
+  -- .)"
+report "$matches"
+
+# Literal signing passwords. Placeholders, variables and the public debug default pass.
+assignments="$(search -n \
+  -e '^[[:space:]]*#?[[:space:]]*(export[[:space:]]+)?(RELEASE_STORE_PASSWORD|RELEASE_KEY_PASSWORD|ANDROID_KEYSTORE_PASSWORD|ANDROID_KEY_PASSWORD|KEYSTORE_PASSWORD|KEY_PASSWORD|storePassword|keyPassword)=[^[:space:]]' \
+  -- .)"
+literals="$(awk '{
+  path = $0; sub(/:.*/, "", path)
+  value = $0; sub(/^[^:]*:[0-9]+:/, "", value); sub(/^[^=]*=/, "", value); value = tolower(value)
+  if (value ~ /^["\047]?(your|change|replace|example|xxx|[<]|[$]|[{]|[*][*]|[.][.][.])/) next
+  if (value ~ /^["\047]?android["\047]?[[:space:]]*$/ || value ~ /^(""|\047\047)/) next
+  print path
+}' <<< "$assignments" | sort -u)"
+report "$literals"
 
 [[ "$failed" -eq 0 ]] || exit 1
 echo "Secret scan passed."

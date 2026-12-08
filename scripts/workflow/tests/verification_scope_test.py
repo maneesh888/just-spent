@@ -2,6 +2,7 @@
 """Policy tests for diff-proportional verification scope."""
 
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -13,6 +14,9 @@ scope = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(scope)
 
 OLD, NEW, ZERO = "a" * 40, "b" * 40, "0" * 40
+
+# Git hooks export GIT_DIR and GIT_INDEX_FILE; temporary repositories must not inherit them.
+CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 def raw(*changes):
@@ -55,7 +59,8 @@ class StagedTests(unittest.TestCase):
     def test_reads_the_staged_diff(self):
         with tempfile.TemporaryDirectory() as repo:
             def git(*args):
-                subprocess.run(("git", "-C", repo, *args), check=True, capture_output=True)
+                subprocess.run(("git", "-C", repo, *args), check=True, capture_output=True,
+                               env=CLEAN_ENV)
             git("init", "-q")
             git("-c", "user.name=t", "-c", "user.email=t@example.invalid",
                 "commit", "-q", "--allow-empty", "-m", "base")

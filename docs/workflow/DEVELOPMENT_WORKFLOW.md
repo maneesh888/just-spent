@@ -16,9 +16,13 @@ Load when a step in `AGENTS.md` needs detail.
 wrapper names.
 
 `scripts/workflow/verification-scope.py` returns `docs`, `android`, `ios` or `full`. Policy
-documents, `shared/`, scripts, CI, mixed platforms and anything unrecognized are `full`. Hooks run
-the classifier from the trusted base revision, so a change cannot weaken its own gate; before the
-classifier is committed they fall back to `full`.
+documents, `shared/`, scripts, CI, mixed platforms and anything unrecognized are `full`.
+`pre-push` takes the classifier from the base revision and `pre-commit` from `HEAD`, so a staged or
+pushed edit to it does not narrow that run; before a classifier is committed they use `full`.
+
+That protects only the classifier. `check.sh`, the secret scan, the tests, the architecture baseline
+and `known-debt.txt` all run from the checked-out tree, so a change to any of them is judged by
+review, not by the gate. CI does not run this gate yet (plan P6).
 
 ## Hooks
 
@@ -37,7 +41,8 @@ P1.4 removes them).
 
 `scripts/workflow/ios-test.sh` creates a uniquely named Simulator, tests on it and deletes only
 that one. `JUST_SPENT_SIM_RUNTIME` and `JUST_SPENT_SIM_DEVICE_TYPE` override the choice. Android UI
-tests pin `ANDROID_SERIAL` to an emulator so no phone is touched.
+tests ask only the running emulator for its serial and pin `ANDROID_SERIAL` to it, so Gradle does
+not install onto an attached phone.
 
 ## Runtime smoke checklist
 
