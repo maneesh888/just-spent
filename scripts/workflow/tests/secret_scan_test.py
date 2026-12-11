@@ -70,6 +70,29 @@ class SecretScanTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, (name, key))
                 self.assertNotIn(value, result.stdout + result.stderr)
 
+    def test_literal_signing_passwords_in_every_common_form_fail(self):
+        value = "Zq9!" + "tr0ub4dor"
+        forms = {
+            "android/app/build.gradle.kts": f'storePassword = "{value}"\n',
+            "android/app/build.gradle": f"storePassword '{value}'\n",
+            "signing.properties": f"RELEASE_STORE_PASSWORD = {value}\n",
+            "ci.yml": f"      RELEASE_KEY_PASSWORD: {value}\n",
+            "ci2.yml": f'      RELEASE_KEY_PASSWORD: "{value}"\n',
+        }
+        for name, line in forms.items():
+            result = self.scan({name: line})
+            self.assertEqual(result.returncode, 1, name)
+            self.assertNotIn(value, result.stdout + result.stderr)
+
+    def test_signing_code_that_reads_a_secret_passes(self):
+        lines = ('storePassword = keystoreProperties["RELEASE_STORE_PASSWORD"] as String\n'
+                 'keyPassword = System.getenv("RELEASE_KEY_PASSWORD")\n'
+                 'storePassword = props.getProperty("store")\n'
+                 'RELEASE_STORE_PASSWORD = your_password_here\n'
+                 'RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}\n')
+        result = self.scan({"android/app/build.gradle.kts": lines})
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_placeholder_passwords_pass(self):
         values = ("your_keystore_password", "<password>", "$STORE_PASSWORD", "android",
                   "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}", '"$STORE_PASSWORD"', "")

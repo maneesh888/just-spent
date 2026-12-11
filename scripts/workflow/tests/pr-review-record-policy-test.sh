@@ -96,6 +96,7 @@ write_reviews() {
   local linked_state="$2"
   local independent_body="$3"
   local extra_state="${4:-}"
+  local extra_head="${5:-$review_head}"
   jq -n \
     --argjson review_id "$REVIEW_ID" \
     --arg url "$PR_URL#pullrequestreview-$REVIEW_ID" \
@@ -103,8 +104,9 @@ write_reviews() {
     --arg linked_state "$linked_state" \
     --arg independent_body "$independent_body" \
     --arg extra_state "$extra_state" \
+    --arg extra_head "$extra_head" \
     '[{id:$review_id, html_url:$url, commit_id:$review_head, state:$linked_state, body:$independent_body, submitted_at:"2026-08-14T00:00:00Z", user:{login:"implementer",type:"User"}}]
-      + (if $extra_state == "" then [] else [{id:900, html_url:"https://example.invalid/review/900", commit_id:$review_head, state:$extra_state, body:"", submitted_at:"2026-08-14T00:01:00Z", user:{login:"maintainer",type:"User"}}] end)' \
+      + (if $extra_state == "" then [] else [{id:900, html_url:"https://example.invalid/review/900", commit_id:$extra_head, state:$extra_state, body:"", submitted_at:"2026-08-14T00:01:00Z", user:{login:"maintainer",type:"User"}}] end)' \
     > "$REVIEWS_JSON_FILE"
 }
 
@@ -149,6 +151,8 @@ write_reviews "$HEAD_SHA" APPROVED "$automatic_review_body"
 expect_rejected "an APPROVED independent-review submission" "$automatic_pr_body"
 write_reviews "$HEAD_SHA" COMMENTED "$automatic_review_body" CHANGES_REQUESTED
 expect_rejected "a current change request" "$automatic_pr_body"
+write_reviews "$HEAD_SHA" COMMENTED "$automatic_review_body" CHANGES_REQUESTED "$STALE_SHA"
+expect_rejected "an outstanding change request from an older head" "$automatic_pr_body"
 write_reviews "$HEAD_SHA" COMMENTED "${automatic_review_body/Exact reviewed head: $HEAD_SHA/Exact reviewed head: $STALE_SHA}"
 expect_rejected "a stale head claimed inside the report" "$automatic_pr_body"
 write_reviews "$HEAD_SHA" COMMENTED "${automatic_review_body/| R2 | Cards parse | Deterministic test | test name | VERIFIED | Exact deterministic result inspected. |/| R2 | Narrower behavior | Deterministic test | test name | VERIFIED | Exact deterministic result inspected. |}"

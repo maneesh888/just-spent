@@ -32,6 +32,11 @@ REPO_PATH = re.compile(
 )
 
 
+def claude_documents():
+    return [p for p in (ROOT / ".claude").glob("*/**/*.md")
+            if "worktrees" not in p.relative_to(ROOT).parts]
+
+
 def frontmatter(path):
     text = path.read_text()
     assert text.startswith("---\n"), path
@@ -78,20 +83,30 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertIn("`CLAUDE.md`", (ROOT / "AGENTS.md").read_text())
         self.assertIn(".agents/skills", (ROOT / "AGENTS.md").read_text())
 
+    def test_local_session_worktrees_are_not_scanned(self):
+        scratch = ROOT / ".claude/worktrees/_policy_probe/x.md"
+        scratch.parent.mkdir(parents=True)
+        try:
+            scratch.write_text("OpenKeyboard\n")
+            self.assertNotIn(scratch, claude_documents())
+        finally:
+            scratch.unlink()
+            scratch.parent.rmdir()
+
     def test_hooks_are_executable(self):
         for name in ("pre-commit", "pre-push"):
             self.assertTrue(os.access(ROOT / ".githooks" / name, os.X_OK), name)
 
     def test_referenced_repository_paths_exist(self):
         sources = [ROOT / d for d in DOCUMENTS if "plans" not in d]
-        sources += list((ROOT / ".claude").glob("*/**/*.md"))
+        sources += claude_documents()
         for source in sources:
             for reference in REPO_PATH.findall(source.read_text()):
                 target = ROOT / reference.removeprefix("./")
                 self.assertTrue(target.exists(), f"{source.relative_to(ROOT)}: {reference}")
 
     def test_no_foreign_project_leftovers(self):
-        files = list((ROOT / ".claude").glob("*/**/*.md"))
+        files = claude_documents()
         files += [ROOT / "AGENTS.md", ROOT / ".github/pull_request_template.md"]
         for path in files:
             text = path.read_text()

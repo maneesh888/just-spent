@@ -9,9 +9,11 @@ if [[ -n "$(git -C "$ROOT" status --porcelain --untracked-files=all -- . "$LOCAL
   exit 1
 fi
 head="$(git -C "$ROOT" rev-parse HEAD)"
+zero="0000000000000000000000000000000000000000"
 while read -r local_ref local_oid _ _; do
-  if [[ "$local_ref" == refs/heads/* && "$local_oid" != "$head" ]]; then
-    echo "Refusing to push a branch that is not the checked-out HEAD." >&2
+  # Branches, tags and raw commit IDs: anything pushed must be the commit that is checked and gated.
+  if [[ "$local_oid" != "$zero" && "$local_oid" != "$head" ]]; then
+    echo "Refusing to push $local_ref: it is not the checked-out HEAD." >&2
     exit 1
   fi
 done

@@ -59,15 +59,26 @@ matches="$(search -l \
   -- .)"
 report "$matches"
 
-# Literal signing passwords. Placeholders, variables and the public debug default pass.
+# Literal signing passwords in properties, shell, YAML and Gradle forms. Placeholders, variables,
+# code that reads a secret and the public debug default pass.
+names='RELEASE_STORE_PASSWORD|RELEASE_KEY_PASSWORD|ANDROID_KEYSTORE_PASSWORD|ANDROID_KEY_PASSWORD|KEYSTORE_PASSWORD|KEY_PASSWORD|storePassword|keyPassword'
 assignments="$(search -n \
-  -e '^[[:space:]]*#?[[:space:]]*(export[[:space:]]+)?(RELEASE_STORE_PASSWORD|RELEASE_KEY_PASSWORD|ANDROID_KEYSTORE_PASSWORD|ANDROID_KEY_PASSWORD|KEYSTORE_PASSWORD|KEY_PASSWORD|storePassword|keyPassword)=[^[:space:]]' \
+  -e "^[[:space:]]*#?[[:space:]]*(export[[:space:]]+)?($names)([[:space:]]*[=:]|[[:space:]]+[\"'])[[:space:]]*[^[:space:]]" \
   -- .)"
-literals="$(awk '{
+literals="$(awk -v names="^($names)" '{
   path = $0; sub(/:.*/, "", path)
-  value = $0; sub(/^[^:]*:[0-9]+:/, "", value); sub(/^[^=]*=/, "", value); value = tolower(value)
-  if (value ~ /^["\047]?(your|change|replace|example|xxx|[<]|[$]|[{]|[*][*]|[.][.][.])/) next
-  if (value ~ /^["\047]?android["\047]?[[:space:]]*$/ || value ~ /^(""|\047\047)/) next
+  rest = $0; sub(/^[^:]*:[0-9]+:/, "", rest)
+  sub(/^[[:space:]]*#?[[:space:]]*(export[[:space:]]+)?/, "", rest)
+  if (!match(rest, names)) next
+  rest = substr(rest, RLENGTH + 1)
+  if (!sub(/^[[:space:]]*[=:][[:space:]]*/, "", rest)) sub(/^[[:space:]]+/, "", rest)
+  quote = substr(rest, 1, 1); quoted = (quote == "\"" || quote == "\047")
+  value = tolower(quoted ? substr(rest, 2) : rest)
+  if (value ~ /^(your|change|replace|example|xxx|[<]|[$]|[{]|[*][*]|[.][.][.])/) next
+  if (value ~ /^android["\047]?[[:space:]]*$/) next
+  if (quoted && substr(rest, 2, 1) == quote) next
+  if (!quoted && value ~ /[(\[]/) next
+  if (!quoted && path ~ /\.(kt|kts|gradle|java|groovy|swift|py|rb)$/) next
   print path
 }' <<< "$assignments" | sort -u)"
 report "$literals"

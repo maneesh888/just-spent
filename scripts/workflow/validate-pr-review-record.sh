@@ -190,10 +190,11 @@ latest_by_reviewer = reviews
   .group_by { |candidate| candidate.dig("user", "login") }
   .transform_values { |entries| entries.max_by { |entry| [entry["submitted_at"].to_s, entry["id"].to_i] } }
 
+# GitHub keeps a change request in force after new commits until it is dismissed or superseded.
 blocking_review = latest_by_reviewer.values.find do |candidate|
-  candidate["commit_id"] == head_sha && candidate["state"] == "CHANGES_REQUESTED"
+  candidate["state"] == "CHANGES_REQUESTED"
 end
-fail_review("A current-head GitHub review requests changes.") if blocking_review
+fail_review("A GitHub review requests changes and has not been dismissed or superseded.") if blocking_review
 
 puts "Independent review record is complete for #{head_sha} via the #{authorization_route} authorization route."
 RUBY

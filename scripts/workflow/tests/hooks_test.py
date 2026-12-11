@@ -104,6 +104,19 @@ class PrePushTests(HookCase):
         self.assertNotEqual(self.push("1" * 40).returncode, 0)
         self.assertIsNone(self.gate())
 
+    def test_refuses_commit_id_and_tag_refspecs_that_are_not_head(self):
+        self.write("later.txt", "x\n")
+        self.commit("later")
+        other = git(self.repo, "rev-parse", "HEAD~1")
+        for line in (f"{other} {other} refs/heads/x {'0' * 40}\n",
+                     f"refs/tags/v1 {other} refs/tags/v1 {'0' * 40}\n"):
+            self.assertNotEqual(self.hook("pre-push", line, JUST_SPENT_BASE_REF="develop").returncode, 0)
+        self.assertIsNone(self.gate())
+
+    def test_allows_deleting_a_remote_branch(self):
+        line = f"(delete) {'0' * 40} refs/heads/old {'1' * 40}\n"
+        self.assertEqual(self.hook("pre-push", line, JUST_SPENT_BASE_REF="develop").returncode, 0)
+
     def test_classifies_the_branch_with_the_base_classifier(self):
         self.write(CLASSIFIER, ALWAYS_DOCS)
         self.commit("weaken the classifier")
