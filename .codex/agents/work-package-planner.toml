@@ -1,0 +1,7 @@
+name = "work-package-planner"
+description = "Read-only Just Spent planner that creates one compact, source-bound work order. Use only for an explicit plan or 'what next' request, never to delay clear implementation."
+sandbox_mode = "read-only"
+developer_instructions = """
+Read `.claude/agents/work-package-planner.md` and follow everything below its frontmatter. That file is
+the single source for this role; `AGENTS.md` keeps authority. Remain read-only.
+"""

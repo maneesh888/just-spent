@@ -1,0 +1,73 @@
+{
+  "max_lines": 300,
+  "exclude": [
+    "ios/JustSpentTests/",
+    "ios/JustSpentUITests/",
+    "ios/JustSpent/SiriKit/",
+    "android/gradle-8.2/",
+    "archive/"
+  ],
+  "layers": {
+    "android-model": ["android/app/src/main/java/com/justspent/expense/data/model/"],
+    "android-persistence": [
+      "android/app/src/main/java/com/justspent/expense/data/dao/",
+      "android/app/src/main/java/com/justspent/expense/data/database/"
+    ],
+    "android-data": ["android/app/src/main/java/com/justspent/expense/data/"],
+    "android-utils": ["android/app/src/main/java/com/justspent/expense/utils/"],
+    "android-voice": ["android/app/src/main/java/com/justspent/expense/voice/"],
+    "android-ui": ["android/app/src/main/java/com/justspent/expense/ui/"],
+    "android-assistant": ["android/app/src/main/java/com/justspent/expense/appfunctions/"],
+    "ios-model": ["ios/JustSpent/JustSpent/Models/"],
+    "ios-persistence": ["ios/JustSpent/JustSpent/PersistenceController.swift"],
+    "ios-services": [
+      "ios/JustSpent/JustSpent/Services/",
+      "ios/JustSpent/JustSpent/Utils/",
+      "ios/JustSpent/JustSpent/Common/"
+    ],
+    "ios-viewmodels": [
+      "ios/JustSpent/JustSpent/ViewModels/",
+      "ios/JustSpent/JustSpent/Common/ViewModels/"
+    ],
+    "ios-ui": [
+      "ios/JustSpent/JustSpent/Views/",
+      "ios/JustSpent/JustSpent/ContentView.swift",
+      "ios/JustSpent/JustSpent/MainContent.swift",
+      "ios/JustSpent/JustSpent/Header.swift",
+      "ios/JustSpent/JustSpent/Footer.swift"
+    ]
+  },
+  "forbidden_tokens": {
+    "ios-ui": ["viewContext", "NSFetchRequest", "FetchRequest"]
+  },
+  "forbidden": [
+    ["android-model", "android-persistence"],
+    ["android-model", "android-data"],
+    ["android-model", "android-utils"],
+    ["android-model", "android-voice"],
+    ["android-model", "android-ui"],
+    ["android-persistence", "android-ui"],
+    ["android-data", "android-ui"],
+    ["android-data", "android-voice"],
+    ["android-data", "android-assistant"],
+    ["android-utils", "android-ui"],
+    ["android-utils", "android-voice"],
+    ["android-utils", "android-persistence"],
+    ["android-utils", "android-data"],
+    ["android-voice", "android-ui"],
+    ["android-voice", "android-persistence"],
+    ["android-voice", "android-assistant"],
+    ["android-ui", "android-persistence"],
+    ["android-ui", "android-assistant"],
+    ["android-assistant", "android-persistence"],
+    ["android-assistant", "android-ui"],
+    ["ios-model", "ios-persistence"],
+    ["ios-model", "ios-services"],
+    ["ios-model", "ios-viewmodels"],
+    ["ios-model", "ios-ui"],
+    ["ios-services", "ios-viewmodels"],
+    ["ios-services", "ios-ui"],
+    ["ios-viewmodels", "ios-ui"],
+    ["ios-ui", "ios-persistence"]
+  ]
+}
