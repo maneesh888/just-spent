@@ -102,6 +102,19 @@ class SecretScanTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, name)
             self.assertNotIn(value, result.stdout + result.stderr)
 
+    def test_literal_fallbacks_and_look_alike_placeholders_fail(self):
+        value = "Zq9!" + "tr0ub4dor"
+        forms = {
+            "a.kts": f'storePassword = System.getenv("STORE_PASSWORD") ?: "{value}"\n',
+            "b.gradle": f"keyPassword project.findProperty('kp') ?: '{value}'\n",
+            "c.gradle": f'storePassword = props["p"] || "{value}"\n',
+            "d.properties": "store" + "Password=" + "your" + "Hunter2\n",
+        }
+        for name, line in forms.items():
+            result = self.scan({name: line})
+            self.assertEqual(result.returncode, 1, name)
+            self.assertNotIn(value, result.stdout + result.stderr)
+
     def test_prose_and_declarations_about_passwords_pass(self):
         files = {"docs/guide.md": "Keystore password: the password you chose when creating it\n",
                  "a.kt": "val storePassword: String = props.getProperty(\"store\")\n",

@@ -65,6 +65,7 @@ report "$matches"
 name='(store|key)[ _.-]?password'
 assignments="$(search -i -n \
   -e "$name[\"']?([[:space:]]*[=:]|[[:space:]]+[\"'])[[:space:]]*[^[:space:]]" \
+  -e "$name.*(\?:|[|][|]|[?][?])[[:space:]]*[\"']" \
   -- .)"
 literals="$(awk -v name="$name" '{
   path = $0; sub(/:.*/, "", path)
@@ -75,7 +76,8 @@ literals="$(awk -v name="$name" '{
   if (!sub(/^[[:space:]]*[=:][[:space:]]*/, "", rest)) sub(/^[[:space:]]+/, "", rest)
   quote = substr(rest, 1, 1); quoted = (quote == "\"" || quote == "\047")
   value = quoted ? substr(rest, 2) : rest
-  if (value ~ /^(your|example|xxx|[<]|[$]|[{]|[*][*]|[.][.][.])/) next
+  if (value ~ /(\?:|[|][|]|[?][?])[[:space:]]*["\047][^"\047${<]/ && value !~ /(\?:|[|][|]|[?][?])[[:space:]]*["\047]["\047]/) { print path; next }
+  if (value ~ /^(your[ _.-]|example|xxx|[<]|[$]|[{]|[*][*]|[.][.][.])/) next
   if (value ~ /^android["\047]?[[:space:]]*[;,})]?[[:space:]]*$/) next
   if (quoted && substr(rest, 2, 1) == quote) next
   if (!quoted && value ~ /[(\[]/) next
