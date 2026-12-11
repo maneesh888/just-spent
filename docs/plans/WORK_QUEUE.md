@@ -13,6 +13,7 @@ it.
 | P0.4 | Real Room migrations, no destructive fallback, one instance | none | ready |
 | P0.5 | Fix invalid JSON, untrack local settings | none | ready |
 | P0.6 | Record test baselines, fix coverage report | none | ready |
+| P0.7 | Make iOS CI really run and fail on iOS tests | none | ready |
 | P1.1 | Rescue or delete orphaned iOS tests | P0.6 | waiting |
 | P1.2 | Siri decision and cleanup | none | owner |
 | P1.3 | Delete dead code, decide Settings screens | P0.6 | waiting |

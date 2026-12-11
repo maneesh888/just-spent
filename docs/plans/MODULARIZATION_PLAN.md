@@ -31,6 +31,7 @@ everything. That makes modularization very achievable.
 | U3 | Merge protection has gaps | `develop` requires no review and not the Android unit job; `main` has no ruleset and still carries `auto-merge.yml` | Untested or unreviewed changes can merge |
 | U4 | 298 iOS test functions never run | `ios/JustSpentTests/` and `ios/JustSpentUITests/` belong to no Xcode target; 18 files, 4,899 lines. Compiled targets hold 181 unit and 120 UI test functions | Coverage claims are overstated |
 | U5 | The iOS Siri intent handler is not built | `ios/JustSpent/SiriKit/IntentHandler.swift` (399 lines) has no extension target | Documented SiriKit intent support does not ship from this file |
+| U7 | The required iOS CI check passes without running any iOS test | On 2026-12-11 the job log shows `Unable to find a destination` (no iPhone 16 Simulator on the runner) and `** TEST FAILED **`, yet the job succeeded: `ci-ios.yml` pipes `xcodebuild` into `xcpretty` without `pipefail` | A required check proves nothing about iOS; this also explains the 0.0% iOS coverage |
 | U6 | The CI coverage report is not credible | The report on PR #76 read iOS 0.0% and Android 1.7% | The 80% coverage rule cannot be checked from CI |
 
 ### Structural debt
@@ -127,14 +128,15 @@ two platform tracks are independent and may run in separate worktrees.
 | P0.3 | Rebase the unmerged AppFunctions work (Kotlin 2.0.21, AGP 8.10, compileSdk 36, alpha library) onto `develop`, or park it. It must use the repository, not `getDatabase()` | Android unit gate; needs a Gradle download; assistant-logged expense appears in the UI on an emulator |
 | P0.4 | Export the Room schema, remove both destructive fallbacks and `getDatabase()`, add a migration test harness | Test proving data survives an upgrade |
 | P0.5 | Repair `error-scenarios.json`; untrack `.claude/settings.local.json` | Hygiene gate with the debt line removed |
+| P0.7 | Make iOS CI fail when `xcodebuild` fails (`pipefail`) and pick a Simulator the runner has, in one change | A deliberately failing iOS test turns the job red; real test counts appear in the log |
 | P0.6 | Record baselines (Android unit and UI, iOS unit and UI) and fix the coverage report | Counts and failures written into `KNOWN_ISSUES.md` |
 
 Baseline so far: on 2026-12-08 the compiled iOS unit target passed through `check.sh` on a
 disposable Simulator (177 test cases passed, 0 failed). Android and both UI suites were not run
 locally.
 
-Exit: U1–U3 and U6 closed, all four baselines recorded. `BLOCKED` while the key is not replaced.
-Risk: Play upload-key reset takes days. Rollback: P0.4 and P0.5 are independent reverts.
+Exit: U1–U3, U6 and U7 closed, all four baselines recorded. `BLOCKED` while the key is not replaced.
+Risk: Play upload-key reset takes days; P0.7 may turn the required iOS check red until tests really pass, so land it with its Simulator fix and expect to triage newly visible failures. Rollback: P0.4 and P0.5 are independent reverts.
 
 ### Phase 1: Remove dead weight
 

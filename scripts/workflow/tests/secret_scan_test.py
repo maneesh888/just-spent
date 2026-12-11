@@ -84,6 +84,32 @@ class SecretScanTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, name)
             self.assertNotIn(value, result.stdout + result.stderr)
 
+    def test_more_signing_password_forms_fail(self):
+        value = "Zq9!" + "tr0ub4dor"
+        forms = {
+            "a/build.gradle.kts": f'val storePassword = "{value}"\n',
+            "b/build.gradle.kts": f'signingConfig.storePassword = "{value}"\n',
+            "c/build.gradle": f'release {{ storePassword "{value}" }}\n',
+            "d.json": f'{{"storePassword": "{value}"}}\n',
+            "e.yml": f"env: {{ KEYSTORE_PASSWORD: {value} }}\n",
+            "f.yml": f"  - KEYSTORE_PASSWORD={value}\n",
+            "g.properties": f"android.injected.signing.store.password={value}\n",
+            "h.properties": "store" + "Password=" + "change" + "me123\n",
+            "i.txt": "xox" + "b-" + "1234567890-abcdefghij\n",
+        }
+        for name, line in forms.items():
+            result = self.scan({name: line})
+            self.assertEqual(result.returncode, 1, name)
+            self.assertNotIn(value, result.stdout + result.stderr)
+
+    def test_prose_and_declarations_about_passwords_pass(self):
+        files = {"docs/guide.md": "Keystore password: the password you chose when creating it\n",
+                 "a.kt": "val storePassword: String = props.getProperty(\"store\")\n",
+                 "b.kts": "var keyPassword: String? = null\n",
+                 "c.md": "Set `storePassword` in keystore.properties (never commit it)\n"}
+        result = self.scan(files)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_signing_code_that_reads_a_secret_passes(self):
         lines = ('storePassword = keystoreProperties["RELEASE_STORE_PASSWORD"] as String\n'
                  'keyPassword = System.getenv("RELEASE_KEY_PASSWORD")\n'

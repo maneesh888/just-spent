@@ -53,32 +53,34 @@ matches="$(search -l \
   -e '(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}' \
   -e 'gh[pousr]_[A-Za-z0-9]{30,}' \
   -e 'github_pat_[A-Za-z0-9_]{22,}' \
+  -e 'xox[baprs]-[A-Za-z0-9-]{10,}' \
   -e '(^|[^A-Z0-9])AKIA[0-9A-Z]{16}([^A-Z0-9]|$)' \
   -e 'AIza[0-9A-Za-z_-]{35}' \
   -e '-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----' \
   -- .)"
 report "$matches"
 
-# Literal signing passwords in properties, shell, YAML and Gradle forms. Placeholders, variables,
-# code that reads a secret and the public debug default pass.
-names='RELEASE_STORE_PASSWORD|RELEASE_KEY_PASSWORD|ANDROID_KEYSTORE_PASSWORD|ANDROID_KEY_PASSWORD|KEYSTORE_PASSWORD|KEY_PASSWORD|storePassword|keyPassword'
-assignments="$(search -n \
-  -e "^[[:space:]]*#?[[:space:]]*(export[[:space:]]+)?($names)([[:space:]]*[=:]|[[:space:]]+[\"'])[[:space:]]*[^[:space:]]" \
+# Literal signing passwords in properties, shell, YAML, JSON and Gradle forms, matched anywhere in
+# a line. Placeholders, variables, code that reads a secret and the public debug default pass.
+name='(store|key)[ _.-]?password'
+assignments="$(search -i -n \
+  -e "$name[\"']?([[:space:]]*[=:]|[[:space:]]+[\"'])[[:space:]]*[^[:space:]]" \
   -- .)"
-literals="$(awk -v names="^($names)" '{
+literals="$(awk -v name="$name" '{
   path = $0; sub(/:.*/, "", path)
-  rest = $0; sub(/^[^:]*:[0-9]+:/, "", rest)
-  sub(/^[[:space:]]*#?[[:space:]]*(export[[:space:]]+)?/, "", rest)
-  if (!match(rest, names)) next
-  rest = substr(rest, RLENGTH + 1)
+  rest = tolower($0); sub(/^[^:]*:[0-9]+:/, "", rest)
+  if (!match(rest, name)) next
+  rest = substr(rest, RSTART + RLENGTH)
+  sub(/^["\047]/, "", rest)
   if (!sub(/^[[:space:]]*[=:][[:space:]]*/, "", rest)) sub(/^[[:space:]]+/, "", rest)
   quote = substr(rest, 1, 1); quoted = (quote == "\"" || quote == "\047")
-  value = tolower(quoted ? substr(rest, 2) : rest)
-  if (value ~ /^(your|change|replace|example|xxx|[<]|[$]|[{]|[*][*]|[.][.][.])/) next
-  if (value ~ /^android["\047]?[[:space:]]*$/) next
+  value = quoted ? substr(rest, 2) : rest
+  if (value ~ /^(your|example|xxx|[<]|[$]|[{]|[*][*]|[.][.][.])/) next
+  if (value ~ /^android["\047]?[[:space:]]*[;,})]?[[:space:]]*$/) next
   if (quoted && substr(rest, 2, 1) == quote) next
   if (!quoted && value ~ /[(\[]/) next
-  if (!quoted && path ~ /\.(kt|kts|gradle|java|groovy|swift|py|rb)$/) next
+  if (!quoted && path ~ /\.(kt|kts|gradle|java|groovy|swift|py|rb|md)$/) next
+  if (!quoted && value ~ /^(string|string[?]|var|val)([^a-z0-9]|$)/) next
   print path
 }' <<< "$assignments" | sort -u)"
 report "$literals"
