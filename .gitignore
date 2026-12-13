@@ -89,3 +89,8 @@ android/keystore.properties
 docs/DEPLOYMENT-INCIDENT-*.md
 docs/MERGE-CONFLICT-RESOLUTION.md
 docs/RELEASE-WORKFLOW-QUICK-REF.md
+
+# Local analysis output and worktrees
+.ua/
+__pycache__/
+.claude/worktrees/

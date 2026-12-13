@@ -1,0 +1,4 @@
+# Pre-existing problems the gate reports but does not block on. Never add a line
+# for new work. Remove each line when its item in
+# docs/plans/MODULARIZATION_PLAN.md (Phase 0) is done.
+invalid-json shared/test-data/error-scenarios.json

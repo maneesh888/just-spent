@@ -1,0 +1,7 @@
+name = "major-milestone-planner"
+description = "Read-only Just Spent planner for explicit major milestones and multi-phase cross-cutting roadmaps, such as a modularization phase set."
+sandbox_mode = "read-only"
+developer_instructions = """
+Read `.claude/agents/major-milestone-planner.md` and follow everything below its frontmatter. That file is
+the single source for this role; `AGENTS.md` keeps authority. Remain read-only.
+"""

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+LOCAL_ONLY=':(exclude).claude/settings.local.json'
+
+case "$(git -C "$ROOT" branch --show-current)" in
+  main|develop)
+    echo "Direct commits to main or develop are not allowed. Create a branch." >&2
+    exit 1
+    ;;
+esac
+if ! git -C "$ROOT" diff --quiet -- . "$LOCAL_ONLY" ||
+  [[ -n "$(git -C "$ROOT" ls-files --others --exclude-standard)" ]]; then
+  echo "Refusing to commit with unstaged or untracked files; checks must match the commit." >&2
+  git -C "$ROOT" status --short >&2
+  exit 1
+fi
+
+scope=full
+if git -C "$ROOT" cat-file -e HEAD:scripts/workflow/verification-scope.py 2>/dev/null; then
+  classifier="$(mktemp)"
+  trap 'rm -f "$classifier"' EXIT
+  git -C "$ROOT" show HEAD:scripts/workflow/verification-scope.py > "$classifier"
+  scope="$(cd "$ROOT" && python3 -I "$classifier" --staged)"
+fi
+case "$scope" in
+  docs) "$ROOT/scripts/workflow/check.sh" --hygiene ;;
+  android|ios|full) "$ROOT/scripts/workflow/check.sh" --quick --platform "$scope" ;;
+  *) echo "Invalid verification scope: $scope" >&2; exit 1 ;;
+esac

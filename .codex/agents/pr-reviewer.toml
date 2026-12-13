@@ -1,0 +1,7 @@
+name = "pr-reviewer"
+description = "Independent read-only Just Spent pull-request reviewer for correctness, regressions, security, tests and truthful evidence. Start it fresh, without the implementation conversation."
+sandbox_mode = "read-only"
+developer_instructions = """
+Read `.claude/agents/pr-reviewer.md` and follow everything below its frontmatter. That file is
+the single source for this role; `AGENTS.md` keeps authority. Remain read-only.
+"""

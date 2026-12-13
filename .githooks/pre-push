@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+LOCAL_ONLY=':(exclude).claude/settings.local.json'
+
+if [[ -n "$(git -C "$ROOT" status --porcelain --untracked-files=all -- . "$LOCAL_ONLY")" ]]; then
+  echo "Refusing to push from a dirty worktree." >&2
+  exit 1
+fi
+head="$(git -C "$ROOT" rev-parse HEAD)"
+zero="0000000000000000000000000000000000000000"
+while read -r local_ref local_oid _ _; do
+  # Branches, tags and raw commit IDs: anything pushed must be the commit that is checked and gated.
+  if [[ "$local_oid" != "$zero" && "$local_oid" != "$head" ]]; then
+    echo "Refusing to push $local_ref: it is not the checked-out HEAD." >&2
+    exit 1
+  fi
+done
+
+base_ref="${JUST_SPENT_BASE_REF:-origin/develop}"
+base="$(git -C "$ROOT" rev-parse --verify "$base_ref^{commit}")" ||
+  { echo "Cannot resolve $base_ref. Fetch it or set JUST_SPENT_BASE_REF." >&2; exit 1; }
+scope=full
+if git -C "$ROOT" cat-file -e "$base:scripts/workflow/verification-scope.py" 2>/dev/null; then
+  classifier="$(mktemp)"
+  trap 'rm -f "$classifier"' EXIT
+  git -C "$ROOT" show "$base:scripts/workflow/verification-scope.py" > "$classifier"
+  scope="$(cd "$ROOT" && python3 -I "$classifier" --range "$base" "$head")"
+fi
+case "$scope" in
+  docs) "$ROOT/scripts/workflow/check.sh" --hygiene ;;
+  android|ios|full) "$ROOT/scripts/workflow/check.sh" --quick --platform "$scope" ;;
+  *) echo "Invalid verification scope: $scope" >&2; exit 1 ;;
+esac
