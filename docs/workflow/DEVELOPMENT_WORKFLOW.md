@@ -40,7 +40,10 @@ P1.4 removes them).
 ## Simulators and emulators
 
 `scripts/workflow/ios-test.sh` creates a uniquely named Simulator, tests on it and deletes only
-that one. `JUST_SPENT_SIM_RUNTIME` and `JUST_SPENT_SIM_DEVICE_TYPE` override the choice. Android UI
+that one. It picks the runtime that matches the Xcode SDK; `JUST_SPENT_SIM_RUNTIME` and
+`JUST_SPENT_SIM_DEVICE_TYPE` override the choice. It prints executed and skipped counts, and fails
+if `xcodebuild` fails, a test fails or a requested target runs nothing. The iOS CI job runs
+`ios-test.sh all` (unit and UI). Android UI
 tests ask only the running emulator for its serial and pin `ANDROID_SERIAL` to it, so Gradle does
 not install onto an attached phone.
 

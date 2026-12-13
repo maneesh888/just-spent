@@ -13,106 +13,26 @@ jobs:
     outputs:
       coverage: ${{ steps.ios-coverage.outputs.ios_coverage }}
     name: iOS Build & Test
-    runs-on: macos-15  # macOS with Xcode 16+
-    timeout-minutes: 30
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # Pinned so the SDK and the Simulator runtime stay a known pair. A missing
+      # Xcode fails the job; scripts/workflow/ios-test.sh picks the runtime.
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Select Xcode version
-        run: |
-          # Use Xcode 16.1 which has compatible simulator runtimes on macos-15
-          # Note: Xcode 16.2's SDK version (22C146) is incompatible with available simulator runtimes
-          sudo xcode-select -s /Applications/Xcode_16.1.app/Contents/Developer || \
-          sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
-
-      - name: Show Xcode version
-        id: xcode-version
+      - name: Show Xcode and Simulator runtimes
         run: |
           xcodebuild -version
-          XCODE_BUILD=$(xcodebuild -version | tail -1 | awk '{print $3}')
-          echo "xcode_build=$XCODE_BUILD" >> $GITHUB_OUTPUT
-          echo "Xcode Build Version: $XCODE_BUILD"
-
-      - name: Boot Simulator and Grant Permissions
-        run: |
-          # Get simulator ID (any available iPhone 16, let Xcode choose iOS version)
-          SIMULATOR_ID=$(xcrun simctl list devices | grep "iPhone 16" | grep -v "unavailable" | head -n 1 | grep -oE '\([A-Z0-9-]+\)' | tr -d '()')
-
-          if [ -z "$SIMULATOR_ID" ]; then
-            echo "⚠️  Could not find iPhone 16 simulator"
-            exit 1
-          fi
-
-          echo "Found simulator: $SIMULATOR_ID"
-
-          # Boot simulator
-          echo "Booting simulator..."
-          xcrun simctl boot "$SIMULATOR_ID" || true
-
-          # Wait for simulator to fully boot (wait for bootstatus to complete)
-          echo "Waiting for simulator to boot..."
-          xcrun simctl bootstatus "$SIMULATOR_ID" || true
-
-          # Additional short wait to ensure xcodebuild can recognize it
-          sleep 5
-
-          # Grant permissions
-          echo "Granting microphone permission..."
-          xcrun simctl privacy "$SIMULATOR_ID" grant microphone com.justspent.app || true
-
-          echo "Granting speech recognition permission..."
-          xcrun simctl privacy "$SIMULATOR_ID" grant speech-recognition com.justspent.app || true
-
-          # Note: iOS bundle ID is com.justspent.app (not changed during Android package rename)
-
-          echo "✅ Permissions granted to iOS simulator"
-
-      # NOTE: DerivedData caching is disabled to avoid simulator runtime version mismatches
-      # The cache was causing errors like:
-      # "No simulator runtime version from [DVTBuildVersion] available to use with iphonesimulator SDK"
-      # This happens when cached data from one Xcode version is restored in a different Xcode environment
-      # - name: Cache Xcode DerivedData
-      #   uses: actions/cache@v4
-      #   continue-on-error: true
-      #   with:
-      #     path: |
-      #       ~/Library/Developer/Xcode/DerivedData
-      #     key: ${{ runner.os }}-xcode-${{ steps.xcode-version.outputs.xcode_build }}-${{ github.sha }}
-      #     restore-keys: |
-      #       ${{ runner.os }}-xcode-${{ steps.xcode-version.outputs.xcode_build }}-
-
-      - name: Build iOS app
-        working-directory: ios/JustSpent
-        run: |
-          xcodebuild clean build \
-            -project JustSpent.xcodeproj \
-            -scheme JustSpent \
-            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
-            -configuration Debug \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcpretty || exit 1
+          xcrun simctl list runtimes
 
       - name: Run All Tests with Coverage
-        working-directory: ios/JustSpent
-        run: |
-          # Run ALL tests without -only-testing flag to properly instrument the app target for coverage
-          # IMPORTANT: This must be run FIRST before any -only-testing runs, as coverage data requires
-          # the app to be built with coverage instrumentation enabled for all targets
-          rm -rf ./test-results.xcresult
-          xcodebuild test \
-            -project JustSpent.xcodeproj \
-            -scheme JustSpent \
-            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
-            -enableCodeCoverage YES \
-            -resultBundlePath ./test-results.xcresult \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcpretty || exit 1
+        env:
+          JUST_SPENT_RESULT_BUNDLE: ${{ github.workspace }}/ios/JustSpent/test-results.xcresult
+        run: ./scripts/workflow/ios-test.sh all
 
       - name: Upload Test Results
         if: always()
@@ -185,6 +105,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ios-test-logs
-          path: |
-            ~/Library/Logs/DiagnosticReports/
-            ~/Library/Developer/Xcode/DerivedData/*/Logs/Test/
+          path: ~/Library/Logs/DiagnosticReports/
