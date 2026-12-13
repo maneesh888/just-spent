@@ -33,13 +33,22 @@ struct PersistenceController {
 
     let container: NSPersistentContainer
 
+    // One model per process: a second copy of the model makes `Expense.entity()` ambiguous.
+    private static let managedObjectModel: NSManagedObjectModel = {
+        guard let url = Bundle.main.url(forResource: "JustSpent", withExtension: "momd"),
+              let model = NSManagedObjectModel(contentsOf: url) else {
+            fatalError("JustSpent.momd is missing from the app bundle")
+        }
+        return model
+    }()
+
     init(container: NSPersistentContainer) {
         self.container = container
         self.container.viewContext.automaticallyMergesChangesFromParent = true
     }
 
     init(inMemory: Bool = false, completion: ((NSManagedObjectContext) -> Void)? = nil) {
-        let container = NSPersistentContainer(name: "JustSpent")
+        let container = NSPersistentContainer(name: "JustSpent", managedObjectModel: Self.managedObjectModel)
 
         if inMemory {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
@@ -69,7 +78,7 @@ struct PersistenceController {
     }
     
     static func loadAsync(inMemory: Bool = false, completion: @escaping (PersistenceController) -> Void) {
-        let container = NSPersistentContainer(name: "JustSpent")
+        let container = NSPersistentContainer(name: "JustSpent", managedObjectModel: Self.managedObjectModel)
         if inMemory {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
         }
