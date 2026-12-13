@@ -31,3 +31,9 @@ final class JustSpentUITestsLaunchTests: XCTestCase {
         add(attachment)
     }
 }
+
+final class TemporaryGateProofUITests: XCTestCase {
+    func testDeliberateFailureProvesTheGateTurnsRed() {
+        XCTFail("Temporary P0.7 proof: this failure must turn iOS CI red")
+    }
+}
