@@ -44,6 +44,10 @@ that one. `JUST_SPENT_SIM_RUNTIME` and `JUST_SPENT_SIM_DEVICE_TYPE` override the
 tests ask only the running emulator for its serial and pin `ANDROID_SERIAL` to it, so Gradle does
 not install onto an attached phone.
 
+iOS tests run serially, because parallel testing clones the Simulator and each clone takes several
+gigabytes. Build output goes to `.ci-results/derived-ios`; set `JUST_SPENT_DERIVED_DATA` to an
+absolute path to put it on another volume.
+
 ## Runtime smoke checklist
 
 On each affected platform: fresh launch; onboarding currency; add an expense by voice or its

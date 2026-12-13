@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run iOS tests on a disposable Simulator that this script creates and deletes.
 # It never reuses or erases a Simulator that already exists.
+# Tests run serially: parallel testing clones the Simulator and can fill the disk.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -29,5 +30,6 @@ xcodebuild test \
   -scheme JustSpent \
   -destination "platform=iOS Simulator,id=$udid" \
   -only-testing:"$target" \
-  -derivedDataPath "$ROOT/.ci-results/derived-ios" \
+  -parallel-testing-enabled NO \
+  -derivedDataPath "${JUST_SPENT_DERIVED_DATA:-$ROOT/.ci-results/derived-ios}" \
   -quiet
