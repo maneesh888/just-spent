@@ -23,7 +23,6 @@ object DatabaseModule {
             JustSpentDatabase::class.java,
             "just_spent_database"
         )
-            .fallbackToDestructiveMigration() // Remove in production
             .build()
     }
     

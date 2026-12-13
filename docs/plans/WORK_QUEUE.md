@@ -10,7 +10,7 @@ it.
 | P0.1 | Complete the Android signing follow-up | none | owner |
 | P0.2 | Close merge-protection gaps on `develop` and `main` | none | owner |
 | P0.3 | Rebase or park the unmerged AppFunctions work | none | owner |
-| P0.4 | Real Room migrations, no destructive fallback, one instance | none | ready |
+| P0.4 | Real Room migrations, no destructive fallback, one instance | none | done |
 | P0.5 | Fix invalid JSON, untrack local settings | none | ready |
 | P0.6 | Record test baselines, fix coverage report | none | ready |
 | P0.7 | Make iOS CI really run and fail on iOS tests | none | ready |

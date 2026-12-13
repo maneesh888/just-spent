@@ -119,6 +119,10 @@ android {
                 "${project.rootDir}/../shared"  // Reference shared folder directly
             )
         }
+        // MigrationTestHelper reads the exported Room schemas from assets (debug builds only)
+        getByName("debug") {
+            assets.srcDirs("$projectDir/schemas")
+        }
     }
 }
 
@@ -203,6 +207,11 @@ tasks.register<JacocoReport>("jacocoTestReport") {
     dependsOn("jacocoUnitTestReport")
     group = "verification"
     description = "Alias for jacocoUnitTestReport (backward compatibility)"
+}
+
+ksp {
+    // Committed, so every released database shape stays testable
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
