@@ -20,20 +20,6 @@ final class PersistenceControllerTests: XCTestCase {
         XCTAssertTrue(first.container.managedObjectModel === second.container.managedObjectModel)
     }
 
-    func testLoadAsyncSharesTheSameManagedObjectModel() {
-        let synchronous = PersistenceController(inMemory: true)
-        let loaded = expectation(description: "stores loaded")
-        var asynchronous: PersistenceController?
-
-        PersistenceController.loadAsync(inMemory: true) { controller in
-            asynchronous = controller
-            loaded.fulfill()
-        }
-        wait(for: [loaded], timeout: 5)
-
-        XCTAssertTrue(asynchronous?.container.managedObjectModel === synchronous.container.managedObjectModel)
-    }
-
     func testExpenseResolvesWhileSeveralControllersExist() throws {
         let first = PersistenceController(inMemory: true)
         let second = PersistenceController(inMemory: true)

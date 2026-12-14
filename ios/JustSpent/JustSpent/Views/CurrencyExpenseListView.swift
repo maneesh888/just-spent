@@ -261,6 +261,8 @@ struct CurrencyExpenseRowView: View {
                 .fill(Color(.systemBackground).opacity(0.9))
                 .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
         )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("expense_row")
     }
 
     private func formatAmount(_ amount: NSDecimalNumber?) -> String {

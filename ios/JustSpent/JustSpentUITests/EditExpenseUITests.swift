@@ -15,52 +15,27 @@ class EditExpenseUITests: BaseUITestCase {
     /// Test that swiping right shows Edit action
     func testSwipeRightShowsEditAction() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        guard cells.count > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
-        XCTAssertTrue(firstCell.exists, "First expense cell should exist")
+        let firstRow = waitForExpenseRows().firstMatch
 
         // When - Swipe right to trigger edit action
-        firstCell.swipeRight()
+        firstRow.swipeRight()
         Thread.sleep(forTimeInterval: 0.5)
 
         // Then - Edit button should appear
-        let editButton = app.buttons["Edit"]
+        let editButton = swipeActionButton("Edit")
         XCTAssertTrue(editButton.waitForExistence(timeout: 3.0), "Edit button should appear after swipe right")
     }
 
     /// Test that tapping Edit button shows edit sheet
     func testTapEditButtonShowsEditSheet() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        guard cells.count > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
+        let firstRow = waitForExpenseRows().firstMatch
 
         // When - Swipe right and tap Edit
-        firstCell.swipeRight()
+        firstRow.swipeRight()
         Thread.sleep(forTimeInterval: 0.5)
 
-        let editButton = app.buttons["Edit"]
+        let editButton = swipeActionButton("Edit")
         guard editButton.waitForExistence(timeout: 3.0) else {
             XCTFail("Edit button should appear after swipe right")
             return
@@ -225,27 +200,16 @@ class EditExpenseUITests: BaseUITestCase {
 
     /// Opens the edit sheet for the first expense
     private func openEditSheet() throws {
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        guard cells.count > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
+        let firstRow = waitForExpenseRows().firstMatch
 
         // Swipe right and tap Edit
-        firstCell.swipeRight()
+        firstRow.swipeRight()
         Thread.sleep(forTimeInterval: 0.5)
 
-        let editButton = app.buttons["Edit"]
+        let editButton = swipeActionButton("Edit")
         guard editButton.waitForExistence(timeout: 3.0) else {
-            throw XCTSkip("Edit button not found - swipe action may not be implemented")
+            XCTFail("Edit button should appear after swipe right")
+            return
         }
         editButton.tap()
         Thread.sleep(forTimeInterval: 0.5)

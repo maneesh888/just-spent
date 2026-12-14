@@ -407,4 +407,17 @@ class BaseUITestCase: XCTestCase {
         testHelper = nil
         try super.tearDownWithError()
     }
+
+    /// Rows of the expense list. A test that seeds expenses must find them.
+    func waitForExpenseRows() -> XCUIElementQuery {
+        let rows = app.otherElements.matching(identifier: "expense_row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10.0), "Seeded expenses should be listed")
+        return rows
+    }
+
+    /// A button revealed by swiping a row. Its label repeats the title ("Edit, Edit"),
+    /// because it holds both the icon and the text.
+    func swipeActionButton(_ title: String) -> XCUIElement {
+        return app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
 }

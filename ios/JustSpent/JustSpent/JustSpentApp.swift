@@ -3,7 +3,7 @@ import NaturalLanguage
 
 @main
 struct JustSpentApp: App {
-    // Use State for persistence controller to allow async loading without blocking init
+    // Use State for persistence controller so the store loads after init
     // Renamed to avoid any potential conflict or caching issue
     @State private var appPersistence: PersistenceController? = nil
 
@@ -73,18 +73,14 @@ struct JustSpentApp: App {
     private func loadPersistence() {
         if appPersistence != nil { return }
         
+        // Blocking, but safe here as we are already in body
+        let controller = PersistenceController.shared
+
         if TestDataManager.isUITesting() {
-            NSLog("🧪 UI Testing Mode: Loading store asynchronously...")
-            PersistenceController.loadAsync(inMemory: true) { controller in
-                NSLog("🧪 Store loaded - initializing test environment")
-                TestDataManager.shared.setupTestEnvironment(context: controller.container.viewContext)
-                NSLog("🧪 Test environment setup complete")
-                self.appPersistence = controller
-            }
-        } else {
-            // Production: use shared controller (blocking but safe here as we are already in body)
-            self.appPersistence = PersistenceController.shared
+            TestDataManager.shared.setupTestEnvironment(context: controller.container.viewContext)
         }
+
+        appPersistence = controller
     }
 
     // MARK: - Scene Phase Handling
