@@ -31,7 +31,7 @@ final class FilterStripUITests: XCTestCase {
 
     /// Wait for filter strip to appear (only visible when expenses exist)
     private func waitForFilterStrip() -> Bool {
-        let filterStrip = app.otherElements["filter_strip"]
+        let filterStrip = app.scrollViews["expense_filter_strip"]
         return filterStrip.waitForExistence(timeout: 10.0)
     }
 
@@ -39,7 +39,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_displaysAllPresetFilters() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         // Verify all preset filter chips are displayed
@@ -52,17 +52,17 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_hasCorrectAccessibilityIdentifier() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
-        XCTAssertTrue(app.otherElements["filter_strip"].exists, "Filter strip should have correct accessibility identifier")
+        XCTAssertTrue(app.scrollViews["expense_filter_strip"].exists, "Filter strip should have correct accessibility identifier")
     }
 
     // MARK: - Selection Tests
 
     func testFilterStrip_allFilterSelectedByDefault() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         // All filter should be selected by default
@@ -72,7 +72,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_canSelectTodayFilter() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         let todayButton = app.buttons["filter_chip_today"]
@@ -89,7 +89,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_canSelectWeekFilter() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         let weekButton = app.buttons["filter_chip_week"]
@@ -104,7 +104,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_canSelectMonthFilter() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         let monthButton = app.buttons["filter_chip_month"]
@@ -119,7 +119,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_canSwitchBetweenFilters() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         // Select Today
@@ -144,7 +144,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_customChipOpensSheet() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         let customButton = app.buttons["filter_chip_custom"]
@@ -161,7 +161,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_customSheet_displaysDatePickers() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         app.buttons["filter_chip_custom"].tap()
@@ -178,7 +178,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_customSheet_canBeCancelled() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         app.buttons["filter_chip_custom"].tap()
@@ -207,7 +207,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_customSheet_applyButton_exists() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         app.buttons["filter_chip_custom"].tap()
@@ -226,7 +226,7 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_hasAccessibilityLabels() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         // Check that filter buttons have accessibility labels
@@ -241,47 +241,46 @@ final class FilterStripUITests: XCTestCase {
 
     func testFilterStrip_filteringUpdatesExpenseList() throws {
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible - no expenses may exist")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
-        // Select Today filter
+        // The default test data is five expenses, one of them dated today
+        let rows = app.otherElements.matching(identifier: "expense_row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10.0), "Seeded expenses should be listed")
+        XCTAssertEqual(rows.count, 5, "All filter should list every seeded expense")
+
         app.buttons["filter_chip_today"].tap()
-
-        // Wait for filter to apply
         Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertEqual(rows.count, 1, "Today filter should list only today's expense")
 
-        // The list should update (we can't easily verify content without knowing test data)
-        // Just verify the app doesn't crash and filter strip is still visible
-        XCTAssertTrue(app.buttons["filter_chip_today"].exists, "Today filter should remain after filtering")
+        app.buttons["filter_chip_all"].tap()
+        Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertEqual(rows.count, 5, "All filter should restore every expense")
     }
 
     func testFilterStrip_filterPersistsAfterTabSwitch() throws {
-        // This test is for multi-currency mode
-        // Skip if tabs don't exist
-        let currencyTabBar = app.otherElements["currency_tab_bar"]
-        guard currencyTabBar.waitForExistence(timeout: 5.0) else {
-            throw XCTSkip("Multi-currency tabs not visible")
-        }
+        // Tabs only exist with several currencies, so relaunch with that data
+        app.terminate()
+        app.launchArguments = ["--uitesting", "--multi-currency"]
+        app.launch()
+
+        let tabs = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'currency_tab_' AND identifier != 'currency_tab_bar'"))
+        XCTAssertTrue(tabs.firstMatch.waitForExistence(timeout: 30.0), "Currency tabs should be visible")
 
         guard waitForFilterStrip() else {
-            throw XCTSkip("Filter strip not visible")
+            return XCTFail("Filter strip should be visible for the seeded expenses")
         }
 
         // Select a filter
         app.buttons["filter_chip_week"].tap()
         Thread.sleep(forTimeInterval: 0.5)
 
-        // Try to find and tap a different currency tab
-        // This is approximate since we don't know which currencies are available
-        let tabs = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'currency_tab_'"))
-        if tabs.count > 1 {
-            tabs.element(boundBy: 1).tap()
-            Thread.sleep(forTimeInterval: 0.5)
-
-            // Switch back
-            tabs.element(boundBy: 0).tap()
-            Thread.sleep(forTimeInterval: 0.5)
-        }
+        XCTAssertGreaterThan(tabs.count, 1, "Test data should produce several currency tabs")
+        tabs.element(boundBy: 1).tap()
+        Thread.sleep(forTimeInterval: 0.5)
+        tabs.element(boundBy: 0).tap()
+        Thread.sleep(forTimeInterval: 0.5)
 
         // Filter strip should still be visible
         XCTAssertTrue(app.buttons["filter_chip_week"].exists, "Week filter should still exist after tab switch")

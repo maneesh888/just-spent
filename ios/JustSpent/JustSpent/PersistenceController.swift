@@ -2,7 +2,8 @@ import CoreData
 import Foundation
 
 struct PersistenceController {
-    static let shared = PersistenceController()
+    // UI tests seed throwaway data, and every screen and service must read that same store.
+    static let shared = PersistenceController(inMemory: TestDataManager.isUITesting())
 
     static var preview: PersistenceController = {
         let result = PersistenceController(inMemory: true)
@@ -33,13 +34,17 @@ struct PersistenceController {
 
     let container: NSPersistentContainer
 
-    init(container: NSPersistentContainer) {
-        self.container = container
-        self.container.viewContext.automaticallyMergesChangesFromParent = true
-    }
+    // One model per process: a second copy of the model makes `Expense.entity()` ambiguous.
+    private static let managedObjectModel: NSManagedObjectModel = {
+        guard let url = Bundle.main.url(forResource: "JustSpent", withExtension: "momd"),
+              let model = NSManagedObjectModel(contentsOf: url) else {
+            fatalError("JustSpent.momd is missing from the app bundle")
+        }
+        return model
+    }()
 
     init(inMemory: Bool = false, completion: ((NSManagedObjectContext) -> Void)? = nil) {
-        let container = NSPersistentContainer(name: "JustSpent")
+        let container = NSPersistentContainer(name: "JustSpent", managedObjectModel: Self.managedObjectModel)
 
         if inMemory {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
@@ -66,26 +71,6 @@ struct PersistenceController {
         
         container.viewContext.automaticallyMergesChangesFromParent = true
         self.container = container
-    }
-    
-    static func loadAsync(inMemory: Bool = false, completion: @escaping (PersistenceController) -> Void) {
-        let container = NSPersistentContainer(name: "JustSpent")
-        if inMemory {
-            container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
-        }
-        container.persistentStoreDescriptions.first?.setOption(true as NSNumber, forKey: NSPersistentHistoryTrackingKey)
-        container.persistentStoreDescriptions.first?.setOption(true as NSNumber, forKey: NSPersistentStoreRemoteChangeNotificationPostOptionKey)
-        
-        container.loadPersistentStores { _, error in
-            if let error = error as NSError? {
-                fatalError("Unresolved error \(error), \(error.userInfo)")
-            }
-            
-            DispatchQueue.main.async {
-                let controller = PersistenceController(container: container)
-                completion(controller)
-            }
-        }
     }
     
     func save() {

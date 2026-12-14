@@ -15,28 +15,15 @@ class DeleteConfirmationUITests: BaseUITestCase {
     /// Test that swiping to delete shows a confirmation dialog
     func testSwipeToDeleteShowsConfirmationDialog() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        // Find an expense row in the list
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        guard cells.count > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
-        XCTAssertTrue(firstCell.exists, "First expense cell should exist")
+        let rows = waitForExpenseRows()
+        let firstRow = rows.firstMatch
 
         // When - Swipe left to trigger delete action
-        firstCell.swipeLeft()
+        firstRow.swipeLeft()
         Thread.sleep(forTimeInterval: 0.5)
 
         // Tap the delete button that appears
-        let deleteButton = app.buttons["Delete"]
+        let deleteButton = swipeActionButton("Delete")
         if deleteButton.waitForExistence(timeout: 3.0) {
             deleteButton.tap()
             Thread.sleep(forTimeInterval: 0.5)
@@ -58,26 +45,15 @@ class DeleteConfirmationUITests: BaseUITestCase {
     /// Test that tapping Cancel in confirmation dialog does NOT delete the expense
     func testCancelDeleteKeepsExpense() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        let initialCellCount = cells.count
-        guard initialCellCount > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
+        let rows = waitForExpenseRows()
+        let initialRowCount = rows.count
+        let firstRow = rows.firstMatch
 
         // When - Swipe to delete and tap cancel
-        firstCell.swipeLeft()
+        firstRow.swipeLeft()
         Thread.sleep(forTimeInterval: 0.5)
 
-        let deleteButton = app.buttons["Delete"]
+        let deleteButton = swipeActionButton("Delete")
         if deleteButton.waitForExistence(timeout: 3.0) {
             deleteButton.tap()
             Thread.sleep(forTimeInterval: 0.5)
@@ -95,33 +71,22 @@ class DeleteConfirmationUITests: BaseUITestCase {
         Thread.sleep(forTimeInterval: 0.5)
 
         // Then - Expense count should remain the same
-        let finalCellCount = expenseList.cells.count
-        XCTAssertEqual(initialCellCount, finalCellCount, "Expense count should not change after canceling delete")
+        let finalRowCount = rows.count
+        XCTAssertEqual(initialRowCount, finalRowCount, "Expense count should not change after canceling delete")
     }
 
     /// Test that confirming delete removes the expense
     func testConfirmDeleteRemovesExpense() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        let initialCellCount = cells.count
-        guard initialCellCount > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
+        let rows = waitForExpenseRows()
+        let initialRowCount = rows.count
+        let firstRow = rows.firstMatch
 
         // When - Swipe to delete and confirm
-        firstCell.swipeLeft()
+        firstRow.swipeLeft()
         Thread.sleep(forTimeInterval: 0.5)
 
-        let deleteButton = app.buttons["Delete"]
+        let deleteButton = swipeActionButton("Delete")
         if deleteButton.waitForExistence(timeout: 3.0) {
             deleteButton.tap()
             Thread.sleep(forTimeInterval: 0.5)
@@ -139,32 +104,21 @@ class DeleteConfirmationUITests: BaseUITestCase {
         Thread.sleep(forTimeInterval: 1.0)
 
         // Then - Expense count should decrease by 1
-        let finalCellCount = expenseList.cells.count
-        XCTAssertEqual(initialCellCount - 1, finalCellCount, "Expense count should decrease by 1 after confirming delete")
+        let finalRowCount = rows.count
+        XCTAssertEqual(initialRowCount - 1, finalRowCount, "Expense count should decrease by 1 after confirming delete")
     }
 
     /// Test that confirmation dialog shows appropriate message
     func testDeleteConfirmationDialogMessage() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        guard cells.count > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
+        let rows = waitForExpenseRows()
+        let firstRow = rows.firstMatch
 
         // When - Trigger delete confirmation
-        firstCell.swipeLeft()
+        firstRow.swipeLeft()
         Thread.sleep(forTimeInterval: 0.5)
 
-        let deleteButton = app.buttons["Delete"]
+        let deleteButton = swipeActionButton("Delete")
         if deleteButton.waitForExistence(timeout: 3.0) {
             deleteButton.tap()
             Thread.sleep(forTimeInterval: 0.5)
@@ -182,25 +136,14 @@ class DeleteConfirmationUITests: BaseUITestCase {
     /// Test accessibility of delete confirmation dialog
     func testDeleteConfirmationDialogAccessibility() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        guard cells.count > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
+        let rows = waitForExpenseRows()
+        let firstRow = rows.firstMatch
 
         // When - Trigger delete confirmation
-        firstCell.swipeLeft()
+        firstRow.swipeLeft()
         Thread.sleep(forTimeInterval: 0.5)
 
-        let deleteButton = app.buttons["Delete"]
+        let deleteButton = swipeActionButton("Delete")
         if deleteButton.waitForExistence(timeout: 3.0) {
             deleteButton.tap()
             Thread.sleep(forTimeInterval: 0.5)
@@ -225,26 +168,15 @@ class DeleteConfirmationUITests: BaseUITestCase {
     /// Test that tapping outside dialog dismisses it (Cancel behavior)
     func testTapOutsideDialogDismissesWithoutDeleting() throws {
         // Given - Wait for expense list to load
-        Thread.sleep(forTimeInterval: 2.0)
-
-        let expenseList = app.tables.firstMatch
-        guard expenseList.waitForExistence(timeout: 10.0) else {
-            throw XCTSkip("No expense list found - test requires test data")
-        }
-
-        let cells = expenseList.cells
-        let initialCellCount = cells.count
-        guard initialCellCount > 0 else {
-            throw XCTSkip("No expense cells found - test requires test data")
-        }
-
-        let firstCell = cells.element(boundBy: 0)
+        let rows = waitForExpenseRows()
+        let initialRowCount = rows.count
+        let firstRow = rows.firstMatch
 
         // When - Trigger delete confirmation
-        firstCell.swipeLeft()
+        firstRow.swipeLeft()
         Thread.sleep(forTimeInterval: 0.5)
 
-        let deleteButton = app.buttons["Delete"]
+        let deleteButton = swipeActionButton("Delete")
         if deleteButton.waitForExistence(timeout: 3.0) {
             deleteButton.tap()
             Thread.sleep(forTimeInterval: 0.5)
@@ -264,7 +196,7 @@ class DeleteConfirmationUITests: BaseUITestCase {
         // Then - Dialog should be dismissed and expense should remain
         XCTAssertFalse(alert.exists, "Dialog should be dismissed")
 
-        let finalCellCount = expenseList.cells.count
-        XCTAssertEqual(initialCellCount, finalCellCount, "Expense count should not change")
+        let finalRowCount = rows.count
+        XCTAssertEqual(initialRowCount, finalRowCount, "Expense count should not change")
     }
 }
